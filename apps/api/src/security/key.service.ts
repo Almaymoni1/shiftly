@@ -2,29 +2,43 @@
 // generated, wrapped by the KMS key and stored; afterwards the wrapped key is unwrapped on demand
 // and cached in memory for a few minutes (never written to disk or Redis).
 
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { hkdfSync } from 'node:crypto';
 import { CONFIG, type AppConfig } from '../config.ts';
 import type { Tx } from '../db/db.service.ts';
 import { DevKeyManager, TenantCipher, newDataKey, type KeyManager } from './field-crypto.ts';
+import { VaultKeyManager, secretFrom } from './vault-kms.ts';
 
 const CACHE_MS = 5 * 60_000;
 
 @Injectable()
-export class KeyService {
+export class KeyService implements OnModuleInit {
   private readonly km: KeyManager;
   private readonly cache = new Map<string, { cipher: TenantCipher; until: number }>();
-  private readonly platformDek: Buffer;
+  private platformDek: Buffer | undefined;
 
-  constructor(@Inject(CONFIG) config: AppConfig) {
-    if (config.KMS_PROVIDER !== 'dev') {
-      // Cloud KMS adapters (GCP Cloud KMS / AWS KMS in the Saudi region) plug in here once the
-      // provider decision is final. Refusing to start is safer than falling back silently.
-      throw new Error(`KMS provider "${config.KMS_PROVIDER}" adapter not installed yet`);
+  constructor(@Inject(CONFIG) private readonly config: AppConfig) {
+    if (config.KMS_PROVIDER === 'dev') {
+      this.km = new DevKeyManager(config.DEV_KEK_BASE64, config.NODE_ENV);
+      // Key for per-user secrets (TOTP), derived from the dev KEK.
+      this.platformDek = Buffer.from(hkdfSync('sha256', Buffer.from(config.DEV_KEK_BASE64 ?? '', 'base64'), 'platform', 'user-secrets', 32));
+    } else if (config.KMS_PROVIDER === 'vault') {
+      this.km = new VaultKeyManager({
+        addr: config.VAULT_ADDR!, transitKey: config.VAULT_TRANSIT_KEY, mount: config.VAULT_TRANSIT_MOUNT,
+        roleId: config.VAULT_ROLE_ID, secretId: secretFrom(process.env, 'VAULT_SECRET_ID'),
+        token: config.VAULT_TOKEN, caFile: config.VAULT_CA_FILE,
+      });
+    } else {
+      // Cloud KMS adapters (GCP / AWS in the Saudi region) plug in here if hosting moves to a cloud.
+      // Refusing to start is safer than falling back silently.
+      throw new Error(`KMS provider "${config.KMS_PROVIDER}" adapter not installed`);
     }
-    this.km = new DevKeyManager(config.DEV_KEK_BASE64, config.NODE_ENV);
-    // Key for per-user secrets (TOTP). In production: a separate KMS-wrapped key.
-    this.platformDek = Buffer.from(hkdfSync('sha256', Buffer.from(config.DEV_KEK_BASE64 ?? '', 'base64'), 'platform', 'user-secrets', 32));
+  }
+
+  /** Vault: unwrap the platform key once at startup; the process refuses to start if Vault can't. */
+  async onModuleInit() {
+    if (this.platformDek) return;
+    this.platformDek = await this.km.unwrap(Buffer.from(this.config.PLATFORM_DEK_WRAPPED!, 'utf8'), this.km.kekId);
   }
 
   async forTenant(tx: Tx, tenantId: string): Promise<TenantCipher> {
@@ -50,6 +64,7 @@ export class KeyService {
   }
 
   forUser(userId: string): TenantCipher {
+    if (!this.platformDek) throw new Error('KeyService not initialised (platform key not unwrapped yet)');
     return new TenantCipher(`user:${userId}`, 1, this.platformDek);
   }
 }

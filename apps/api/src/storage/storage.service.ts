@@ -1,5 +1,6 @@
 // Object storage behind one interface: S3-compatible storage in the Saudi region in staging and
-// production, the local disk in development. Every key starts with the tenant id, and
+// production in a cloud, the local disk in development and on-premises (STORAGE_DIR on an
+// encrypted volume, backed up with the database — see deploy/onprem). Every key starts with the tenant id, and
 // downloads use short-lived signed URLs, never public buckets.
 
 import { Inject, Injectable } from '@nestjs/common';
@@ -26,7 +27,7 @@ export class StorageService implements Storage {
 
   private async backend(): Promise<Storage> {
     if (this.impl) return this.impl;
-    this.impl = this.config.STORAGE_ENDPOINT ? await S3Storage.create(this.config) : new DiskStorage(resolve('.local-storage'));
+    this.impl = this.config.STORAGE_ENDPOINT ? await S3Storage.create(this.config) : new DiskStorage(resolve(this.config.STORAGE_DIR ?? '.local-storage'));
     return this.impl;
   }
   async put(k: string, b: Buffer, t: string) { return (await this.backend()).put(k, b, t); }

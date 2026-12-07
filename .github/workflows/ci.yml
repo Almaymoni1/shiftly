@@ -49,13 +49,26 @@ jobs:
         image: redis:7
         ports: ['6379:6379']
         options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
-    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: owner, PGPASSWORD: owner_ci, REDIS_URL: 'redis://localhost:6379' }
+      vault:
+        image: hashicorp/vault:1.20
+        env: { VAULT_DEV_ROOT_TOKEN_ID: dev-root }
+        ports: ['8200:8200']
+    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: owner, PGPASSWORD: owner_ci, REDIS_URL: 'redis://localhost:6379', VAULT_ADDR: 'http://localhost:8200' }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: package.json }
       - run: pnpm install --frozen-lockfile
+      - name: Prepare Vault with the operators' setup script
+        run: |
+          for i in $(seq 1 30); do curl -fsS "$VAULT_ADDR/v1/sys/health" >/dev/null && break; sleep 1; done
+          VAULT_TOKEN=dev-root sh deploy/onprem/scripts/vault-setup.sh /tmp/vault.env
+          VAULT_TOKEN=dev-root sh deploy/onprem/scripts/vault-setup.sh /tmp/vault.env   # idempotent
+          test "$(grep -c PLATFORM_DEK_WRAPPED /tmp/vault.env)" = 1
+          . /tmp/vault.env
+          echo "::add-mask::$VAULT_SECRET_ID"
+          { echo "TEST_VAULT_ROLE_ID=$VAULT_ROLE_ID"; echo "TEST_VAULT_SECRET_ID=$VAULT_SECRET_ID"; echo "VAULT_DEV_ROOT_TOKEN=dev-root"; } >> "$GITHUB_ENV"
       - name: API integration, security attacks, validation, import edge cases, performance
         run: bash apps/api/test/integration/run.sh
 
