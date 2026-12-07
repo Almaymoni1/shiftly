@@ -12,7 +12,9 @@ import { loadConfig } from './config.ts';
 async function bootstrap() {
   const config = loadConfig();
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter({
-    trustProxy: config.TRUST_PROXY_HOPS || false,   // only the configured number of proxies is trusted
+    // Trust exactly TRUST_PROXY_HOPS proxies (0 = none): hop 0 is the closest one, so a client
+    // can't add its own X-Forwarded-For entries to fake its address.
+    trustProxy: (_address: string, hop: number) => hop < config.TRUST_PROXY_HOPS,
     bodyLimit: 1024 * 1024,        // JSON bodies; uploads have their own limit below
     logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.body.password', 'req.body.refreshToken'] },
   }));

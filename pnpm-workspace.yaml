@@ -1,3 +1,8 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Patched versions of vulnerable transitive dependencies (pnpm audit), same major line:
+overrides:
+  postcss@<8.5.18: ^8.5.18                 # via next — GHSA path traversal / file read
+  decode-uri-component@<0.5.1: ^0.5.1      # via expo-router > query-string — ReDoS
