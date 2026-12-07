@@ -89,3 +89,10 @@
 - **رسالة «الحساب مقفل»** تكشف أن البريد مسجّل (الحساب غير الموجود لا يُقفل). البديل: رسالة موحّدة للجميع، لكنها تربك المستخدم الحقيقي المقفل. أبقيتها واضحة؛ القرار لك.
 - **مزوّد KMS:** المحوّل المحلي جاهز؛ محوّل Google Cloud KMS أو AWS KMS يُضاف عند تثبيت المزوّد السحابي. الخادم يرفض العمل في الإنتاج بدونه.
 - **الحذف بعد مدة الاحتفاظ (PDPL):** سجل التدقيق يُحذف كأقسام شهرية كاملة بإجراء مُدقَّق، بعد تحديد مدة الاحتفاظ القانونية معك.
+
+## Supply chain: pnpm trustPolicy exceptions (2026-12-07, approved by owner — option 1)
+- `trustPolicy: no-downgrade` rejects a version that has less provenance evidence than an earlier release.
+- 34 packages were flagged. 32 are Expo SDK 57 packages, all published by `alanhughes`, a listed Expo maintainer, from github.com/expo/expo. The other two are `chokidar` (published by its author, paulmillr) and `undici-types` (published by matteo.collina, a Node.js maintainer).
+- Each was checked in CI: who published it, whether that publisher is listed as a maintainer, and that the repo URL is the official one. The cause is that stable releases are published by hand, while canary releases come from CI with provenance, so the stable ones look like a downgrade. Nothing points to a package takeover.
+- Exceptions are pinned to **exact versions**. Any upgrade gets checked again and needs a fresh review.
+- Why not turn the policy off: the check still protects every other dependency, which is where most of the risk is.
