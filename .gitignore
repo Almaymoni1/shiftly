@@ -10,3 +10,6 @@ coverage/
 *.log
 apps/web/playwright-report/
 apps/web/test-results/
+deploy/onprem/secrets/
+deploy/onprem/backups/
+deploy/onprem/.env

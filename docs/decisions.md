@@ -103,3 +103,10 @@
 
 ## OpenAPI without Swagger UI (2026-12-07)
 - Non-production only: the API serves the JSON spec at `/docs-json`. Swagger UI on Fastify needs `@fastify/static`, which would add a static-file server to the API, and the version that fits had a high-severity advisory. Import the JSON into Swagger UI or Postman locally.
+
+## Hosting: on-premises on one machine (owner's decision, 2026-12-07) — short trial on Windows 10
+- Package: `deploy/onprem` (Docker Compose). Caddy is the only service with published ports (80/443, automatic Let's Encrypt). Postgres, Redis, Vault and ClamAV sit on an `internal: true` Docker network.
+- Keys: **HashiCorp Vault, Transit engine** (assumed, since the owner did not answer the key-storage question). Per-tenant data keys are wrapped by a key that never leaves Vault. The app's AppRole can only encrypt and decrypt; reading, exporting, deleting and rotating the key are refused, and this is tested against a real Vault in CI. Shamir split: 3 unseal keys, threshold 2, held offline by the owner. Vault starts sealed after a reboot, by design.
+- Files: local volume (`STORAGE_DIR`) instead of S3. Backups: nightly `pg_dump` + files + Vault storage, encrypted with GPG AES-256 into `BACKUP_DIR` (assumed: a second disk or NAS), kept 14 days. CI restores a backup into a scratch database on every push.
+- Windows 10 is the owner's choice for a short trial. Risks were raised: end of support (needs ESU), BitLocker, and that real employee data makes it production under PDPL. Docker Engine inside WSL2 is the default because it is free; Docker Desktop's free tier depends on company size and revenue.
+- Why not a cloud KMS / object storage: the hosting decision is on-premises. The GCP/AWS adapters remain stubs that refuse to start.
