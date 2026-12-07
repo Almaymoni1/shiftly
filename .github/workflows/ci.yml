@@ -18,8 +18,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22, cache: pnpm, cache-dependency-path: package.json }
       - run: pnpm install
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with: { name: pnpm-lock, path: pnpm-lock.yaml }
+      - name: emit lockfile (one-off)
+        run: echo LOCKSTART; gzip -9c pnpm-lock.yaml | base64 -w0; echo; echo LOCKEND
       - run: pnpm typecheck
       - run: pnpm test:unit
 
