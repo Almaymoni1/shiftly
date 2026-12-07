@@ -43,7 +43,7 @@ export class DevKeyManager implements KeyManager {
 
 function seal(key: Buffer, plaintext: Buffer, aad: Buffer): Buffer {
   const iv = randomBytes(IV_LEN);
-  const c = createCipheriv('aes-256-gcm', key, iv);
+  const c = createCipheriv('aes-256-gcm', key, iv, { authTagLength: TAG_LEN });
   c.setAAD(aad);
   const body = Buffer.concat([c.update(plaintext), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), body]);
@@ -51,7 +51,7 @@ function seal(key: Buffer, plaintext: Buffer, aad: Buffer): Buffer {
 
 function open(key: Buffer, sealed: Buffer, aad: Buffer): Buffer {
   if (sealed.length < IV_LEN + TAG_LEN) throw new Error('ciphertext too short');
-  const d = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, IV_LEN));
+  const d = createDecipheriv('aes-256-gcm', key, sealed.subarray(0, IV_LEN), { authTagLength: TAG_LEN });
   d.setAAD(aad);
   d.setAuthTag(sealed.subarray(IV_LEN, IV_LEN + TAG_LEN));
   return Buffer.concat([d.update(sealed.subarray(IV_LEN + TAG_LEN)), d.final()]);
