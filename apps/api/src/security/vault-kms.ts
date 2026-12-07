@@ -70,9 +70,11 @@ export class VaultKeyManager implements KeyManager {
   }
 }
 
-/** Reads a secret from VAR or from the file named in VAR_FILE (Docker secrets). */
-export function secretFrom(env: NodeJS.ProcessEnv, name: string): string | undefined {
-  if (env[name]) return env[name];
-  const f = env[`${name}_FILE`];
-  return f ? readFileSync(f, 'utf8').trim() : undefined;
+/** Reads a secret from the validated config: NAME, or the file named in NAME_FILE (Docker secrets). */
+export function secretFrom(config: object, name: string): string | undefined {
+  const c = config as Record<string, unknown>;
+  if (typeof c[name] === 'string' && c[name]) return c[name] as string;
+  const f = c[`${name}_FILE`];
+  if (typeof f !== 'string') return undefined;
+  return readFileSync(f, 'utf8').trim();
 }

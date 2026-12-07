@@ -25,7 +25,7 @@ export class KeyService implements OnModuleInit {
     } else if (config.KMS_PROVIDER === 'vault') {
       this.km = new VaultKeyManager({
         addr: config.VAULT_ADDR!, transitKey: config.VAULT_TRANSIT_KEY, mount: config.VAULT_TRANSIT_MOUNT,
-        roleId: config.VAULT_ROLE_ID, secretId: secretFrom(process.env, 'VAULT_SECRET_ID'),
+        roleId: config.VAULT_ROLE_ID, secretId: secretFrom(config, 'VAULT_SECRET_ID'),
         token: config.VAULT_TOKEN, caFile: config.VAULT_CA_FILE,
       });
     } else {
