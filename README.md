@@ -36,7 +36,7 @@ pnpm db:migrate       # يطبّق المخطط
 pnpm db:seed          # شركتان وهميتان + موظف يعمل في الشركتين
 pnpm --filter @shiftly/api dev:set-password owner.a@example.test   # كلمة مرور لمستخدم وهمي
 
-pnpm --filter @shiftly/api dev            # الخادم على :4000 — التوثيق على /docs
+pnpm --filter @shiftly/api dev            # الخادم على :4000 — مواصفات OpenAPI على /docs-json
 pnpm --filter @shiftly/api start:worker   # العامل الخلفي (الاستيراد)
 pnpm --filter @shiftly/web dev            # الموقع على :3000
 pnpm --filter @shiftly/mobile start       # التطبيق (Expo)

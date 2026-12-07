@@ -1,7 +1,7 @@
 // The main web journey in Arabic: sign-in with MFA, 604-employee list, search, Excel/CSV import
 // preview → inline fixes → commit → undo, dark mode, English, sign-out.
 import { test, expect } from '@playwright/test';
-import { arabic, signIn, totp, RFC_SECRET, watchErrors } from './helpers.ts';
+import { arabic, signIn, totp, RFC_SECRET, watchErrors, appAlert } from './helpers.ts';
 
 test('owner of company A — full journey', async ({ page, context, baseURL }) => {
   await arabic(context, baseURL!);
@@ -15,7 +15,7 @@ test('owner of company A — full journey', async ({ page, context, baseURL }) =
 
   await test.step('wrong password shows the Arabic error', async () => {
     await signIn(page, 'owner.a@example.test', 'wrong-password');
-    await expect(page.getByRole('alert')).toHaveText('بيانات الدخول غير صحيحة');
+    await expect(appAlert(page)).toHaveText('بيانات الدخول غير صحيحة');
   });
 
   await test.step('right password → MFA code → employees', async () => {

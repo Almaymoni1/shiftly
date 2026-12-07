@@ -38,7 +38,10 @@ async function bootstrap() {
   if (config.NODE_ENV !== 'production') {
     const doc = SwaggerModule.createDocument(app, new DocumentBuilder()
       .setTitle('Shiftly API').setVersion('0.1').addBearerAuth().build());
-    SwaggerModule.setup('docs', app, doc);
+    // JSON spec only (import it into Swagger UI / Postman). Serving the Swagger UI would need
+    // @fastify/static, a static-file server we don't otherwise want in the API (it also carried a
+    // high-severity advisory at the time of writing).
+    app.getHttpAdapter().getInstance().get('/docs-json', async () => doc);
   }
 
   app.enableShutdownHooks();

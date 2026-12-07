@@ -1,6 +1,6 @@
 // A manager without MFA is guided to set it up; a person in two companies picks one.
 import { test, expect } from '@playwright/test';
-import { arabic, signIn, totp, base32, watchErrors } from './helpers.ts';
+import { arabic, signIn, totp, base32, watchErrors, appAlert } from './helpers.ts';
 
 test('manager without MFA is guided through setup, then sees only company B', async ({ page, context, baseURL }) => {
   await arabic(context, baseURL!);
@@ -12,7 +12,7 @@ test('manager without MFA is guided through setup, then sees only company B', as
   const codeBox = page.getByLabel('ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهر فيه:');
   await codeBox.fill('000000');
   await page.getByRole('button', { name: 'تفعيل' }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(appAlert(page)).toBeVisible();
   await codeBox.fill(totp(key));
   await page.getByRole('button', { name: 'تفعيل' }).click();
   await page.waitForURL('**/employees');
