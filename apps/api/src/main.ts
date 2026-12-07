@@ -16,7 +16,13 @@ async function bootstrap() {
     // can't add its own X-Forwarded-For entries to fake its address.
     trustProxy: (_address: string, hop: number) => hop < config.TRUST_PROXY_HOPS,
     bodyLimit: 1024 * 1024,        // JSON bodies; uploads have their own limit below
-    logger: { redact: ['req.headers.authorization', 'req.headers.cookie', 'req.body.password', 'req.body.refreshToken'] },
+    logger: {
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'req.body.password', 'req.body.refreshToken'],
+      // PDPL: query strings carry search terms (names, phone numbers) — log the path only.
+      serializers: {
+        req: (req: { method: string; url: string; id?: string }) => ({ method: req.method, url: req.url.split('?')[0], reqId: req.id }),
+      },
+    },
   }));
 
   await app.register(helmet, {
