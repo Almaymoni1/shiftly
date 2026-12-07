@@ -78,7 +78,7 @@ jobs:
       PGPORT: 5432
       PGUSER: owner
       PGPASSWORD: owner_ci
-      NODE_ENV: development
+      # NODE_ENV is set only for the API processes: `next build` must run with its own (production).
       DATABASE_URL_APP: postgres://app_user:app_dev_only@localhost:5432/shiftly_test
       REDIS_URL: redis://localhost:6379
       WEB_ORIGIN: http://localhost:3100
@@ -103,8 +103,8 @@ jobs:
           pnpm --filter @shiftly/web build
       - name: Start API, worker and web
         run: |
-          (cd apps/api && nohup node dist/src/main.js > /tmp/api.log 2>&1 &)
-          (cd apps/api && nohup node dist/src/worker.js > /tmp/worker.log 2>&1 &)
+          (cd apps/api && NODE_ENV=development nohup node dist/src/main.js > /tmp/api.log 2>&1 &)
+          (cd apps/api && NODE_ENV=development nohup node dist/src/worker.js > /tmp/worker.log 2>&1 &)
           (cd apps/web && nohup pnpm exec next start -p 3100 > /tmp/web.log 2>&1 &)
           for u in http://localhost:4000/health http://localhost:3100/login; do
             for i in $(seq 1 60); do curl -fsS -o /dev/null "$u" && break; sleep 1; done
