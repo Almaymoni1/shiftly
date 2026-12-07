@@ -5,7 +5,8 @@ The national ID must end up encrypted with a tenant key that Vault wrapped."""
 import base64, hashlib, hmac, json, ssl, struct, sys, time, urllib.request
 
 API = sys.argv[1] if len(sys.argv) > 1 else 'https://api.localhost'
-ctx = ssl._create_unverified_context()   # Caddy's internal CA for *.localhost in CI
+# Verify TLS against Caddy's own internal root CA (used for *.localhost names in CI).
+ctx = ssl.create_default_context(cafile=sys.argv[2] if len(sys.argv) > 2 else None)
 
 def call(method, path, body=None, token=None):
     req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body is not None else None)

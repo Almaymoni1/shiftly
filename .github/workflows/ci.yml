@@ -179,7 +179,8 @@ jobs:
           set -euo pipefail
           curl -fsSk -o /dev/null -w 'web %{http_code}\n' https://app.localhost/login
           curl -sSk -D - -o /dev/null https://api.localhost/health | grep -i 'strict-transport-security'
-          python3 tools/ci/onprem-smoke.py https://api.localhost
+          (cd deploy/onprem && docker compose exec -T caddy cat /data/caddy/pki/authorities/local/root.crt) > /tmp/caddy-root.crt
+          python3 tools/ci/onprem-smoke.py https://api.localhost /tmp/caddy-root.crt
           cd deploy/onprem
           docker compose exec -T postgres psql -U owner -d shiftly -tAc "SELECT kek_id || '|' || left(convert_from(wrapped_dek,'UTF8'),9) FROM tenant_keys" | tee /tmp/keys
           grep -q '^vault:transit/shiftly|vault:v1:' /tmp/keys
