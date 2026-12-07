@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useApp } from '../../src/app-context';
 
-// Same API call and same pagination as the web list (FlashList recycles rows: smooth with thousands).
+// Same API call and same pagination as the web list (FlashList 2 recycles rows: smooth with thousands).
 export default function Employees() {
   const { t, api, prefs } = useApp();
   const [q, setQ] = useState('');
@@ -20,7 +20,6 @@ export default function Employees() {
       <TextInput value={q} onChangeText={setQ} placeholder={t('employees.search')} style={s.search} accessibilityLabel={t('employees.search')} />
       <FlashList
         data={rows}
-        estimatedItemSize={64}
         keyExtractor={(e) => String(e.id)}
         onEndReached={() => query.hasNextPage && query.fetchNextPage()}
         ListEmptyComponent={<Text style={s.empty}>{query.isLoading ? t('common.loading') : t('employees.empty')}</Text>}

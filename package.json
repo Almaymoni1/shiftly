@@ -9,7 +9,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "turbo run typecheck --continue",
     "test": "pnpm test:unit && pnpm db:test",
     "test:unit": "node --test packages/shared/test/*.test.ts packages/i18n/test/*.test.ts packages/api-client/test/*.test.ts apps/api/test/*.test.ts",
     "db:up": "docker compose up -d postgres redis clamav",
