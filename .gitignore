@@ -8,3 +8,5 @@ coverage/
 .env.*
 !.env.example
 *.log
+apps/web/playwright-report/
+apps/web/test-results/
