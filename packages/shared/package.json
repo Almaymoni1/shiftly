@@ -1,0 +1,13 @@
+{
+  "name": "@shiftly/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Business rules shared by web, mobile, API and worker. No runtime dependencies.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": { "typescript": "^5.9.0", "@types/node": "^22.0.0" }
+}

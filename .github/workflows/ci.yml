@@ -1,0 +1,76 @@
+# Every push and pull request. Deployment is blocked unless all jobs pass —
+# including the security gates (SAST, dependency audit, secret scan, DAST on staging).
+name: ci
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: owner, POSTGRES_PASSWORD: owner_ci, POSTGRES_DB: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: owner, PGPASSWORD: owner_ci }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrations + isolation, audit, rollback and API-query tests
+        run: bash db/tests/run.sh
+
+  security:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secret scan (fails on any committed secret)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: SAST
+        uses: github/codeql-action/init@v3
+        with: { languages: javascript-typescript, queries: security-extended }
+      - uses: github/codeql-action/analyze@v3
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (SCA) — fail on high/critical
+        run: pnpm audit --audit-level high --prod
+      - name: Semgrep (OWASP Top 10 rules)
+        run: pipx run semgrep scan --config p/owasp-top-ten --config p/nodejs --error
+
+  e2e-web:
+    needs: [unit, database]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile && pnpm --filter @shiftly/web exec playwright install --with-deps
+      - run: docker compose up -d postgres redis && pnpm db:migrate && pnpm --filter @shiftly/web test:e2e
+
+  dast-staging:
+    if: github.ref == 'refs/heads/main'
+    needs: [unit, database, security]
+    runs-on: ubuntu-latest
+    steps:
+      - name: OWASP ZAP baseline against staging
+        uses: zaproxy/action-baseline@v0.14.0
+        with: { target: 'https://api.staging.example.sa/health', fail_action: true }

@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* WCAG 2.1 AA: every text/background pair below is ≥ 4.5:1. */
+:root {
+  --bg: 248 250 252; --surface: 255 255 255; --border: 226 232 240;
+  --text: 15 23 42; --muted: 71 85 105; --primary: 29 78 216;
+  --ok: 21 128 61; --warn: 161 98 7; --danger: 185 28 28;
+}
+.dark {
+  --bg: 2 6 23; --surface: 15 23 42; --border: 51 65 85;
+  --text: 241 245 249; --muted: 148 163 184; --primary: 96 165 250;
+  --ok: 74 222 128; --warn: 250 204 21; --danger: 248 113 113;
+}
+html { background: rgb(var(--bg)); color: rgb(var(--text)); }
+:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+/* Phone numbers, IBANs and IDs read left-to-right even inside Arabic text. */
+.ltr-value { direction: ltr; unicode-bidi: isolate; }

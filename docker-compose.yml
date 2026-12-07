@@ -1,0 +1,18 @@
+# Local development only. Fake data only — never load real employee data here.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_PASSWORD: owner_dev_only
+      POSTGRES_DB: shiftly
+    ports: ["127.0.0.1:5432:5432"]   # local machine only
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    ports: ["127.0.0.1:6379:6379"]
+  clamav:
+    image: clamav/clamav:stable
+    ports: ["127.0.0.1:3310:3310"]
+volumes:
+  pgdata:

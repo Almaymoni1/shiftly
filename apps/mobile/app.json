@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Shiftly",
+    "slug": "shiftly",
+    "scheme": "shiftly",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "extra": { "supportsRTL": true, "apiUrl": "https://api.staging.example.sa" },
+    "ios": {
+      "bundleIdentifier": "sa.shiftly.app",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "نستخدم Face ID لتسجيل دخولك بسرعة وأمان. / We use Face ID to sign you in quickly and securely.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"] }
+        ]
+      }
+    },
+    "android": {
+      "package": "sa.shiftly.app",
+      "allowBackup": false,
+      "permissions": ["USE_BIOMETRIC"],
+      "blockedPermissions": ["android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-localization", ["expo-local-authentication", { "faceIDPermission": "نستخدم Face ID لتسجيل دخولك بسرعة وأمان." }]],
+    "updates": { "url": "https://u.expo.dev/REPLACE_WITH_PROJECT_ID" },
+    "runtimeVersion": { "policy": "appVersion" }
+  }
+}

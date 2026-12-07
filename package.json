@@ -1,0 +1,26 @@
+{
+  "name": "shiftly",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "pnpm test:unit && pnpm db:test",
+    "test:unit": "node --test packages/shared/test/*.test.ts packages/i18n/test/*.test.ts packages/api-client/test/*.test.ts apps/api/test/*.test.ts",
+    "db:up": "docker compose up -d postgres redis clamav",
+    "db:migrate": "bash db/migrate.sh",
+    "db:seed": "psql \"$DATABASE_URL_MIGRATOR\" -v ON_ERROR_STOP=1 -f db/dev-roles.sql -f db/seed/dev_seed.sql",
+    "db:test": "bash db/tests/run.sh"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "type": "module"
+}

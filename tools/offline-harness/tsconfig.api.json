@@ -1,0 +1,3 @@
+{ "extends": "/home/claude/shiftly/apps/api/tsconfig.json",
+  "compilerOptions": { "noEmit": true, "rootDir": "/home/claude", "typeRoots": ["/home/claude/shiftly/node_modules/@types"] },
+  "include": ["/home/claude/shiftly/apps/api/src", "/home/claude/shiftly/apps/api/scripts", "/home/claude/harness/types"] }

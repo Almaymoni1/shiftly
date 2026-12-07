@@ -1,0 +1,9 @@
+{
+  "cli": { "version": ">= 13.0.0" },
+  "build": {
+    "development": { "developmentClient": true, "distribution": "internal", "env": { "APP_ENV": "development" } },
+    "preview": { "distribution": "internal", "channel": "preview", "env": { "APP_ENV": "staging" } },
+    "production": { "channel": "production", "autoIncrement": true, "env": { "APP_ENV": "production" } }
+  },
+  "submit": { "production": { "ios": { "ascAppId": "REPLACE" }, "android": { "track": "internal" } } }
+}
