@@ -9,6 +9,9 @@ import { ImportsService } from './imports.service.ts';
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const FIELD = z.enum(['employee_no', 'full_name_ar', 'full_name_en', 'email', 'phone', 'national_id', 'iban', 'hire_date',
   'branch_code', 'position', 'department', 'salary', 'manager_no']);
+// partialRecord: in zod 4, z.record(enum, …) requires EVERY key — an inline fix sends only one.
+export const EditRowBody = z.partialRecord(FIELD, z.union([z.string().max(300), z.number(), z.null()]));
+export const MappingBody = z.record(z.string().regex(/^\d+$/), FIELD.nullable());
 
 @Controller('imports')
 export class ImportsController {
@@ -39,13 +42,13 @@ export class ImportsController {
   }
 
   @Patch(':id/mapping') @RequirePermission('employee.import')
-  mapping(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body(zodBody(z.record(z.string().regex(/^\d+$/), FIELD.nullable()))) m: Record<string, EmployeeField | null>) {
+  mapping(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Body(zodBody(MappingBody)) m: Record<string, EmployeeField | null>) {
     return this.imports.setMapping(tenantOf(ctx), id, m);
   }
 
   @Patch(':id/rows/:row') @RequirePermission('employee.import')
   editRow(@Ctx() ctx: RequestContext, @Param('id', ParseUUIDPipe) id: string, @Param('row', ParseIntPipe) row: number,
-          @Body(zodBody(z.record(FIELD, z.union([z.string().max(300), z.number(), z.null()])))) patch: Partial<Record<EmployeeField, string | number | null>>) {
+          @Body(zodBody(EditRowBody)) patch: Partial<Record<EmployeeField, string | number | null>>) {
     return this.imports.editRow(tenantOf(ctx), id, row, patch);
   }
 

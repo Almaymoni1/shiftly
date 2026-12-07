@@ -7,6 +7,7 @@ import { EmployeeBody, ListQuery } from '../../src/employees/employees.controlle
 import { LoginBody, RegisterBody } from '../../src/auth/auth.controller.ts';
 import { CreateCompany } from '../../src/tenants/tenants.controller.ts';
 import { BranchesController } from '../../src/branches/branches.controller.ts';
+import { EditRowBody, MappingBody } from '../../src/imports/imports.controller.ts';
 
 const pipe = <T>(s: unknown) => new ZodPipe(s as never) as unknown as ZodPipe<T>;
 const ok = (s: unknown, v: unknown) => pipe<Record<string, unknown>>(s).transform(v);
@@ -72,4 +73,13 @@ test('branch: geofence radius bounds and code format', () => {
   assert.ok(issues(s, { nameAr: 'فرع', code: 'RUH 01; DROP' }).length > 0);
   assert.ok(issues(s, { nameAr: 'فرع', geo: { lat: 124, lng: 46, radiusM: 100 } }).length > 0);
   assert.equal(ok(s, { nameAr: 'فرع' }).timezone, 'Asia/Riyadh');
+});
+
+test('import preview: an inline fix sends one field; unknown fields and oversize values are refused', () => {
+  assert.deepEqual(ok(EditRowBody, { email: 'fixed@example.test' }), { email: 'fixed@example.test' });
+  assert.deepEqual(ok(EditRowBody, { branch_code: 'RUH-01', salary: null }), { branch_code: 'RUH-01', salary: null });
+  assert.ok(issues(EditRowBody, { tenant_id: 'x' }).length > 0, 'unknown field accepted');
+  assert.ok(issues(EditRowBody, { full_name_ar: 'x'.repeat(301) }).length > 0, 'oversize value accepted');
+  assert.deepEqual(ok(MappingBody, { 0: 'employee_no', 1: null }), { 0: 'employee_no', 1: null });
+  assert.ok(issues(MappingBody, { 0: 'password_hash' }).length > 0);
 });

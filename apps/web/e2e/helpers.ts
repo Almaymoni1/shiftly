@@ -18,12 +18,13 @@ export const RFC_SECRET = Buffer.from('12345678901234567890');
 export async function arabic(context: BrowserContext, baseURL: string) {
   await context.addCookies([{ name: 'locale', value: 'ar', url: baseURL }]);
 }
-/** Collects uncaught page errors and console errors. The browser's own network log lines for
- *  401/403 are excluded: the app handles those (silent refresh, mfa_required redirect). */
+/** Collects uncaught page errors and console errors. The browser's own "Failed to load resource"
+ *  lines for 4xx are excluded — the app handles those (silent refresh, mfa_required, a wrong code
+ *  the test types on purpose) and the steps assert what the user sees. 5xx still fail the test. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/status of 40[13]/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push('console: ' + m.text()); });
   return errors;
 }
 export async function signIn(page: Page, login: string, password = PASSWORD) {
