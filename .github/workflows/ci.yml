@@ -35,6 +35,30 @@ jobs:
       - name: Migrations + isolation, audit, rollback and API-query tests
         run: bash db/tests/run.sh
 
+  integration:
+    # Real NestJS, pg, ioredis, argon2 and ExcelJS against real PostgreSQL + Redis, fake data only.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: owner, POSTGRES_PASSWORD: owner_ci, POSTGRES_DB: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: owner, PGPASSWORD: owner_ci, REDIS_URL: 'redis://localhost:6379' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22, cache: pnpm, cache-dependency-path: package.json }
+      - run: pnpm install --frozen-lockfile
+      - name: API integration, security attacks, validation, import edge cases, performance
+        run: bash apps/api/test/integration/run.sh
+
   security:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }
@@ -60,7 +84,7 @@ jobs:
   dast-staging:
     # Runs once a staging server exists: set the repository variable STAGING_URL.
     if: github.ref == 'refs/heads/main' && vars.STAGING_URL != ''
-    needs: [unit, database, security]
+    needs: [unit, database, integration, security]
     runs-on: ubuntu-latest
     steps:
       - name: OWASP ZAP baseline against staging

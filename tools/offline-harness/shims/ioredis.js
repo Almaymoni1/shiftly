@@ -4,4 +4,5 @@ export class Redis {
   async set(k, v, mode, s) { this.m.set(k, { v, until: mode === 'EX' ? Date.now() + s * 1000 : Infinity }); return 'OK'; }
   async getdel(k) { const e = this.m.get(k); this.m.delete(k); return e && e.until > Date.now() ? e.v : null; }
   duplicate() { return this; }
+  disconnect() {}
 }
