@@ -5,7 +5,7 @@
 # Usage (from the repo root): bash apps/api/test/integration/run.sh [suite ...]
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-SUITES=("${@:-validation api-integration security-attacks import-edge perf}")
+SUITES=("${@:-validation api-integration security-attacks import-edge excel perf}")
 read -r -a SUITES <<< "${SUITES[*]}"
 fail=0
 for s in "${SUITES[@]}"; do
