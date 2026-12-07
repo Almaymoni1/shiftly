@@ -26,7 +26,7 @@ def totp(secret_b32):
 
 t = call('POST', '/auth/register', {'email': 'ci.owner@example.test', 'password': 'قهوة الصباح مع التمر', 'locale': 'ar'})['accessToken']
 company = call('POST', '/companies', {'name': 'شركة الاختبار الوهمية'}, t)['id']
-s = call('POST', '/auth/mfa/totp/setup', None, t)['secret']
+s = call('POST', '/auth/mfa/totp/setup', {}, t)['secret']
 t = call('POST', '/auth/mfa/totp/confirm', {'code': totp(s)}, t)['accessToken']
 t = call('POST', '/auth/switch-tenant', {'tenantId': company}, t)['accessToken']
 e = call('POST', '/employees', {'employeeNo': '1', 'fullNameAr': 'موظف وهمي', 'nationalId': '1087654321'}, t)

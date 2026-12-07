@@ -19,7 +19,7 @@ if [ ! -f .env ]; then
   : "${APP_HOST:?set APP_HOST, e.g. app.example.sa}" "${API_HOST:?set API_HOST, e.g. api.example.sa}"
   case "$APP_HOST" in
     *.localhost) ACME_EMAIL=${ACME_EMAIL:-test@localhost.invalid} ;;   # test install: Caddy's internal CA
-    *) : "${ACME_EMAIL:?set ACME_EMAIL — the certificate authority sends expiry warnings sends certificate expiry warnings there}" ;;
+    *) : "${ACME_EMAIL:?set ACME_EMAIL — the certificate authority sends expiry warnings there}" ;;
   esac
   cat > .env <<ENV
 APP_HOST=$APP_HOST
