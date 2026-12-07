@@ -19,7 +19,7 @@ jobs:
         with: { node-version: 22, cache: pnpm, cache-dependency-path: package.json }
       - run: pnpm install
       - name: emit lockfile (one-off)
-        run: echo LOCKSTART; gzip -9c pnpm-lock.yaml | base64 -w0; echo; echo LOCKEND
+        run: echo LOCKSTART; gzip -9c pnpm-lock.yaml | base64 -w 2000 | sed "s/^/L:/"; echo LOCKEND
       - run: pnpm typecheck
       - run: pnpm test:unit
 
