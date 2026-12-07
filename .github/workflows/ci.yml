@@ -196,7 +196,7 @@ jobs:
         run: |
           set -euo pipefail
           cd deploy/onprem && bash scripts/backup.sh
-          f=$(ls -t backups/shiftly-*.tar.gpg | head -1); sha256sum -c "$f.sha256" --status
+          ls -la backups; f=$(ls -t backups/shiftly-*.tar.gpg | head -1); (cd backups && sha256sum -c "$(basename "$f").sha256")
           ! tar -tf "$f" 2>/dev/null   # not a readable tar without the passphrase
           mkdir -p /tmp/r && gpg --batch --quiet --passphrase-file secrets/backup_passphrase -d "$f" | tar -C /tmp/r -x
           ls -la /tmp/r

@@ -16,7 +16,9 @@ tar -C "$work" -cf "$work/bundle.tar" db.dump files.tar vault.tar
 out="/backups/shiftly-$ts.tar.gpg"
 gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 \
     --passphrase-file /run/secrets/backup_passphrase -o "$out" "$work/bundle.tar"
-sha256sum "$out" > "$out.sha256"
+(cd /backups && sha256sum "$(basename "$out")" > "$(basename "$out").sha256")
+# readable only by the owner of the backup folder on the host (so they can copy it off-site)
+chown "$(stat -c %u:%g /backups)" "$out" "$out.sha256"
 chmod 600 "$out" "$out.sha256"
 find /backups -name 'shiftly-*.tar.gpg*' -mtime +"${KEEP_DAYS:-14}" -delete
 echo "backup written: $(basename "$out") ($(du -h "$out" | cut -f1))"
