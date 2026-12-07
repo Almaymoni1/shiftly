@@ -17,8 +17,13 @@ export async function readRows(buf: Buffer, kind: SpreadsheetKind): Promise<Cell
   if (kind === 'csv') return parseCsv(decodeCsv(buf), limit);
   if (kind === 'xls') {
     const XLSX = await import('xlsx');
-    const wb = XLSX.read(buf, { type: 'buffer', cellDates: true, cellFormula: false, cellHTML: false });
+    const wb = XLSX.read(buf, { type: 'buffer', cellDates: true, cellFormula: true, cellHTML: false });
     const ws = wb.Sheets[wb.SheetNames[0]!]!;
+    // Same rule as .xlsx: formula cells become "=…" text so the validator flags them; never evaluated.
+    for (const [addr, cell] of Object.entries(ws)) {
+      const c = cell as { f?: string; v?: unknown; t?: string };
+      if (!addr.startsWith('!') && c && typeof c.f === 'string') { c.v = `=${c.f}`; c.t = 's'; }
+    }
     return (XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }) as Cell[][]).slice(0, limit);
   }
   const rows: Cell[][] = [];
@@ -44,7 +49,10 @@ function cellValue(v: unknown): Cell {
     const o = v as { result?: unknown; text?: unknown; richText?: Array<{ text: string }>; formula?: unknown };
     if (o.richText) return o.richText.map((r) => r.text).join('');
     if (o.text != null) return String(o.text);
-    if (o.formula != null) return o.result == null ? null : cellValue(o.result);   // use the cached value, never evaluate
+    // A formula is never evaluated. We hand its text on (as "=…") so the import validator flags it
+    // (formula_stripped) and the user sees a warning — instead of a silently empty or cached value.
+    if (o.formula != null) return `=${String(o.formula)}`;
+    if ((o as { sharedFormula?: unknown }).sharedFormula != null) return `=${String((o as { sharedFormula: unknown }).sharedFormula)}`;
   }
   return String(v);
 }
