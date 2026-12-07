@@ -41,8 +41,14 @@ export function scratch(name: string) {
 }
 export const FIXTURES = fileURLToPath(new URL('../fixtures/', import.meta.url));
 
-/** Records queued import jobs so the test can run the real processor on them, in order. */
+/** Records queued import jobs so the test can run the real processor on them, in order.
+ *  Enforces BullMQ's own rule on custom job ids, and can be told to fail like a Redis outage. */
 export class RecordingQueue<T> {
-  jobs: Array<{ name: string; data: T; opts?: unknown }> = [];
-  async add(name: string, data: T, opts?: unknown) { this.jobs.push({ name, data, opts }); return { id: String(this.jobs.length) }; }
+  jobs: Array<{ name: string; data: T; opts?: { jobId?: string } }> = [];
+  down = false;
+  async add(name: string, data: T, opts?: { jobId?: string }) {
+    if (this.down) throw new Error('queue unavailable');
+    if (opts?.jobId?.includes(':')) throw new Error('Custom Id cannot contain :');   // same check as BullMQ
+    this.jobs.push({ name, data, opts }); return { id: String(this.jobs.length) };
+  }
 }

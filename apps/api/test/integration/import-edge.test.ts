@@ -88,3 +88,19 @@ test('SCALE: 10,000 rows validate and commit in reasonable time', async () => {
   assert.equal(rb.deleted, 10_000);
   assert.ok(commitMs * 5 < 10 * 60_000, 'a 50,000-row commit would exceed the 10-minute worker timeout');
 });
+
+test('queue outage: commit puts the batch back to "ready", upload marks it failed — never stuck', async () => {
+  const up = await imports.upload(hr, { buffer: Buffer.from('الرقم الوظيفي,الاسم\nQ-1,موظف الطابور\n'), filename: 'q.csv' }, {});
+  await work();
+  queue.down = true;
+  try {
+    assert.equal(await code(imports.commit(hr, up.id, { matchKey: 'employee_no', duplicateMode: 'update' }, {})), 'queue unavailable');
+    assert.equal((await batch(up.id)).status, 'ready', 'user can simply retry');
+    const up2 = await code(imports.upload(hr, { buffer: Buffer.from('الرقم الوظيفي,الاسم\nQ-2,ب\n'), filename: 'q2.csv' }, {}));
+    assert.equal(up2, 'queue unavailable');
+    assert.equal(sql("SELECT count(*) FROM import_batches WHERE file_name = 'q2.csv' AND status = 'validating'"), '0');
+  } finally { queue.down = false; }
+  await imports.commit(hr, up.id, { matchKey: 'employee_no', duplicateMode: 'update' }, {});
+  await work();
+  assert.equal((await batch(up.id)).status, 'committed');
+});

@@ -17,6 +17,9 @@ export type ImportJob =
 
 const SENSITIVE_RAW: EmployeeField[] = ['national_id', 'iban', 'salary'];
 
+/** BullMQ refuses custom job ids containing ':' (its own key separator). */
+export const jobId = (...parts: Array<string | number>) => parts.join('-');
+
 @Injectable()
 export class ImportsService {
   constructor(
@@ -47,8 +50,15 @@ export class ImportsService {
       await tx.query("UPDATE import_batches SET file_key = $2, status = 'validating' WHERE id = $1", [b.id, key]);
       return b;
     });
-    await this.queue.add('validate', { type: 'validate', tenantId: s.tenantId, userId: s.userId, batchId: batch.id },
-      { jobId: `validate:${batch.id}:${Date.now()}`, attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 100 });
+    try {
+      await this.queue.add('validate', { type: 'validate', tenantId: s.tenantId, userId: s.userId, batchId: batch.id },
+        { jobId: jobId('validate', batch.id, Date.now()), attempts: 3, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 100 });
+    } catch (e) {
+      // The queue is down: say so on the batch instead of leaving it "validating" forever.
+      await this.db.withTenant(this.ctx(s, meta), (tx) => tx.query(
+        "UPDATE import_batches SET status = 'failed', failure_reason = 'internal_error' WHERE id = $1 AND status = 'validating'", [batch.id]));
+      throw e;
+    }
     return { id: batch.id, status: 'validating' };
   }
 
@@ -119,7 +129,14 @@ export class ImportsService {
       if (ok === 0) throw new ConflictException({ code: 'nothing_to_import' });
       await tx.query("UPDATE import_batches SET status = 'committing', match_key = $2, duplicate_mode = $3 WHERE id = $1", [id, opts.matchKey, opts.duplicateMode]);
     });
-    await this.queue.add('commit', { type: 'commit', tenantId: s.tenantId, userId: s.userId, batchId: id }, { jobId: `commit:${id}`, attempts: 1 });
+    try {
+      await this.queue.add('commit', { type: 'commit', tenantId: s.tenantId, userId: s.userId, batchId: id }, { jobId: jobId('commit', id), attempts: 1 });
+    } catch (e) {
+      // Nothing was written yet: put the batch back to "ready" so the user can simply try again.
+      await this.db.withTenant(this.ctx(s, meta), (tx) => tx.query(
+        "UPDATE import_batches SET status = 'ready' WHERE id = $1 AND status = 'committing'", [id]));
+      throw e;
+    }
     return { status: 'committing' };
   }
 

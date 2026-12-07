@@ -135,7 +135,7 @@ export default function ImportPage() {
                 </select>
               </label>
               <button className="ms-auto rounded-md bg-primary px-4 py-2 font-medium text-white"
-                      onClick={async () => { await api.imports.commit(batchId!, { matchKey, duplicateMode }); await batch.refetch(); }}>
+                      onClick={async () => { setError(null); try { await api.imports.commit(batchId!, { matchKey, duplicateMode }); } catch (e) { setError((e as { body?: { message?: { ar: string; en: string } } }).body?.message?.[prefs.locale] ?? t('common.networkError')); } await batch.refetch(); }}>
                 {t('import.commit', { count: Number(b.ok_count) + Number(b.warning_count) })}
               </button>
             </div>
