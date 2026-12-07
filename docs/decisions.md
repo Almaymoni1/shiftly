@@ -96,3 +96,10 @@
 - Each was checked in CI: who published it, whether that publisher is listed as a maintainer, and that the repo URL is the official one. The cause is that stable releases are published by hand, while canary releases come from CI with provenance, so the stable ones look like a downgrade. Nothing points to a package takeover.
 - Exceptions are pinned to **exact versions**. Any upgrade gets checked again and needs a fresh review.
 - Why not turn the policy off: the check still protects every other dependency, which is where most of the risk is.
+
+## Logs: path only, never query strings (2026-12-07)
+- Fastify's request serializer logs `method`, the path and the request id. Query strings carry search terms (names, phone numbers), which are personal data under PDPL.
+- CI (`e2e` job) greps the real API and worker logs after the browser run and fails on a searched name, a test e-mail or a password.
+
+## OpenAPI without Swagger UI (2026-12-07)
+- Non-production only: the API serves the JSON spec at `/docs-json`. Swagger UI on Fastify needs `@fastify/static`, which would add a static-file server to the API, and the version that fits had a high-severity advisory. Import the JSON into Swagger UI or Postman locally.

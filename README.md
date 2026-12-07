@@ -48,6 +48,8 @@ pnpm --filter @shiftly/mobile start       # التطبيق (Expo)
 pnpm test:unit   # 54 اختباراً: الصلاحيات، التحقق، Excel، التشفير، MFA، الرموز، الاستيراد، التعريب، العميل
 pnpm db:test     # يبني قاعدة مؤقتة ويشغّل اختبارات العزل والتدقيق والتراجع واستعلامات الـ API بصلاحيات app_user
 python3 apps/api/test/verify_encrypted_zip.py   # تحقق مستقل من ملف التصدير المحمي بكلمة مرور
+bash apps/api/test/integration/run.sh   # 60 اختباراً بالمكتبات الحقيقية: تكامل، 19 هجوماً، Excel الحقيقي، حالات الاستيراد، الأداء
+pnpm --filter @shiftly/web test:e2e      # Playwright في Chromium على الخادم والويب الحقيقيين (شغّل API وworker وnext start أولاً)
 ```
 
 قاعدة إلزامية: أي جدول جديد فيه `tenant_id` بدون RLS مفعّل ومفروض يُفشل `pnpm db:test` تلقائياً.
@@ -58,6 +60,7 @@ python3 apps/api/test/verify_encrypted_zip.py   # تحقق مستقل من مل�
 - **الخادم والعامل:** صورتان من نفس الحزمة `apps/api` (`start` و `start:worker`) على Kubernetes في منطقة سعودية.
 - **قاعدة البيانات:** `pnpm db:migrate` بحساب المُهاجِر فقط. التطبيق يتصل بـ `app_user` الذي لا يستطيع تجاوز RLS.
 - **الجوال:** `eas build --profile preview` (TestFlight والاختبار الداخلي في Google Play)، و`eas build --profile production` للمتاجر، وتحديثات عاجلة عبر `eas update`.
+- **GitHub Actions (كل دفعة):** `unit` (الأنواع لكل الحزم + اختبارات الوحدة) · `database` (العزل والتدقيق والتراجع) · `integration` (NestJS وpg وRedis وargon2 وExcelJS الحقيقية) · `e2e` (متصفح حقيقي → Next.js → API + worker → Postgres + Redis، مع فحص أن السجلات خالية من البيانات الشخصية) · `mobile` (حزمة Expo لأندرويد وiOS) · `security` (gitleaks وCodeQL وتدقيق الحزم وSemgrep). تقرير Playwright بالصور في Artifacts.
 - **خط النشر:** `.github/workflows/ci.yml` — يمنع النشر عند فشل أي اختبار أو وجود سر في الكود أو ثغرة حرجة/عالية في المكتبات أو نتيجة SAST/DAST.
 
 ## قواعد العمل
