@@ -157,6 +157,56 @@ jobs:
           ls -la /tmp/mobile-dist/_expo/static/js/*/
           if grep -rlE 'BEGIN (EC |RSA |)PRIVATE KEY|DEV_KEK|app_dev_only|owner_dev_only' /tmp/mobile-dist; then echo "secret-like string in bundle"; exit 1; fi
 
+  onprem:
+    # The on-premises package end to end, as an operator would run it: install.sh builds the images,
+    # initialises + unseals Vault, migrates, starts Caddy (HTTPS) → web/API/worker → Postgres, Redis,
+    # ClamAV, Vault. Then: sign-up over HTTPS, an encrypted field through Vault, restart + unseal,
+    # an encrypted backup, and a restore of that backup into a scratch database.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: { APP_HOST: app.localhost, API_HOST: api.localhost, CURL_INSECURE: '1' }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install (same script as on the server)
+        run: bash deploy/onprem/scripts/install.sh
+      - name: Only Caddy is published; Postgres/Redis/Vault are not reachable from the host
+        run: |
+          cd deploy/onprem
+          docker compose ps --format '{{.Service}} {{.Publishers}}'
+          for p in 5432 6379 8200 3310 4000 3000; do ! (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null || { echo "port $p is open"; exit 1; }; done
+      - name: HTTPS end to end — sign-up, company, MFA, employee with national ID (Vault-encrypted)
+        run: |
+          set -euo pipefail
+          curl -fsSk -o /dev/null -w 'web %{http_code}\n' https://app.localhost/login
+          curl -sSk -D - -o /dev/null https://api.localhost/health | grep -i 'strict-transport-security'
+          python3 tools/ci/onprem-smoke.py https://api.localhost
+          cd deploy/onprem
+          docker compose exec -T postgres psql -U owner -d shiftly -tAc "SELECT kek_id || '|' || left(convert_from(wrapped_dek,'UTF8'),9) FROM tenant_keys" | tee /tmp/keys
+          grep -q '^vault:transit/shiftly|vault:v1:' /tmp/keys
+          docker compose exec -T postgres psql -U owner -d shiftly -tAc "SELECT count(*) FROM employees WHERE national_id_enc IS NOT NULL AND position('1087654321' in encode(national_id_enc,'escape')) = 0" | grep -qx 1
+      - name: Restart everything → Vault sealed → unseal → API healthy again
+        run: |
+          cd deploy/onprem && docker compose restart
+          sleep 5; ! curl -fsSk https://api.localhost/health 2>/dev/null || echo "(health answered while sealed — DB-only check)"
+          bash scripts/unseal.sh
+          for i in $(seq 1 60); do curl -fsSk https://api.localhost/health && break; sleep 2; done
+          curl -fsSk https://api.localhost/health
+      - name: Encrypted backup, then restore it into a scratch database
+        run: |
+          set -euo pipefail
+          cd deploy/onprem && bash scripts/backup.sh
+          f=$(ls -t backups/shiftly-*.tar.gpg | head -1); sha256sum -c "$f.sha256" --status
+          ! tar -tf "$f" 2>/dev/null   # not a readable tar without the passphrase
+          mkdir -p /tmp/r && gpg --batch --quiet --passphrase-file secrets/backup_passphrase -d "$f" | tar -C /tmp/r -x
+          ls -la /tmp/r
+          docker compose exec -T postgres psql -U owner -d postgres -qc 'CREATE DATABASE restore_check'
+          docker compose exec -T postgres pg_restore -U owner -d restore_check < /tmp/r/db.dump
+          n=$(docker compose exec -T postgres psql -U owner -d restore_check -tAc "SELECT count(*) FROM employees")
+          echo "restored employees: $n"; test "$n" -ge 1
+      - name: Logs
+        if: always()
+        run: cd deploy/onprem && docker compose logs --tail 60 api worker caddy vault || true
+
   security:
     runs-on: ubuntu-latest
     permissions: { contents: read, security-events: write }

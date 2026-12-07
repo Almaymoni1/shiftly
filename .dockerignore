@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/dist
+**/.local-storage
+**/playwright-report
+**/test-results
+.git
+.github
+**/*.env
+**/.env*
+!.env.example
+deploy/onprem/secrets
+deploy/onprem/backups
+docs/screenshots
+tools/offline-harness

@@ -1,0 +1,36 @@
+# HTTPS certificates are obtained and renewed automatically (Let's Encrypt) for public names.
+# Names ending in .localhost get certificates from Caddy's internal CA (used by the CI smoke test).
+{
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(common) {
+	encode zstd gzip
+	header -Server
+	log {
+		# path only — query strings may carry search terms (PDPL)
+		format filter {
+			request>uri query {
+				delete *
+			}
+			request>headers>Authorization delete
+			request>headers>Cookie delete
+		}
+	}
+}
+
+{$APP_HOST} {
+	import common
+	reverse_proxy web:3000
+}
+
+{$API_HOST} {
+	import common
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy api:4000
+}

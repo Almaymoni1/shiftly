@@ -1,0 +1,142 @@
+# Shiftly on one machine inside your network (Linux, or Windows 10/11 with WSL2 + Docker).
+# Only Caddy is reachable from outside (ports 80/443, automatic HTTPS). Everything else lives on an
+# internal Docker network. Secrets are files in ./secrets (created by scripts/install.sh, chmod 600).
+# Start/stop: scripts/install.sh (first time), then `docker compose up -d` / `docker compose down`.
+name: shiftly
+
+x-app-env: &app-env
+  NODE_ENV: production
+  WEB_ORIGIN: https://${APP_HOST}
+  JWT_ISSUER: https://${API_HOST}
+  JWT_PRIVATE_KEY_PEM_FILE: /run/secrets/jwt_private_key
+  DATABASE_URL_APP_FILE: /run/secrets/database_url_app
+  REDIS_URL_FILE: /run/secrets/redis_url
+  KMS_PROVIDER: vault
+  VAULT_ADDR: http://vault:8200
+  VAULT_ROLE_ID: ${VAULT_ROLE_ID:?run scripts/install.sh}
+  VAULT_SECRET_ID_FILE: /run/secrets/vault_secret_id
+  PLATFORM_DEK_WRAPPED: ${PLATFORM_DEK_WRAPPED:?run scripts/install.sh}
+  STORAGE_DIR: /data/files
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: "3310"
+  TRUST_PROXY_HOPS: "1"          # Caddy
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { APP_HOST: "${APP_HOST}", API_HOST: "${API_HOST}", ACME_EMAIL: "${ACME_EMAIL:-}" }
+    volumes:
+      - ./config/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, api]
+    networks: [edge]
+
+  web:
+    image: shiftly-web:${VERSION:-local}
+    build: { context: ../.., target: web, args: { NEXT_PUBLIC_API_URL: "https://${API_HOST}" } }
+    restart: unless-stopped
+    networks: [edge]
+
+  api:
+    image: shiftly-api:${VERSION:-local}
+    build: { context: ../.., target: api }
+    restart: unless-stopped
+    environment: *app-env
+    secrets: [jwt_private_key, database_url_app, redis_url, vault_secret_id]
+    volumes: [files:/data/files]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      vault: { condition: service_started }
+    networks: [edge, internal]
+
+  worker:
+    image: shiftly-api:${VERSION:-local}
+    restart: unless-stopped
+    command: ["node", "dist/src/worker.js"]
+    environment: *app-env
+    secrets: [jwt_private_key, database_url_app, redis_url, vault_secret_id]
+    volumes: [files:/data/files]
+    depends_on: [api]
+    networks: [internal]
+
+  # One-shot: `docker compose run --rm migrate` (install.sh and update.sh call it).
+  migrate:
+    image: shiftly-api:${VERSION:-local}
+    profiles: [tools]
+    working_dir: /app
+    entrypoint: ["bash", "deploy/onprem/scripts/migrate-in-container.sh"]
+    environment: { PGHOST: postgres, PGUSER: owner, PGDATABASE: shiftly }
+    secrets: [postgres_password, app_user_password]
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [internal]
+
+  # One-shot: `docker compose run --rm backup` (scheduled by scripts/backup.sh).
+  backup:
+    image: shiftly-api:${VERSION:-local}
+    profiles: [tools]
+    user: root
+    working_dir: /app
+    entrypoint: ["bash", "deploy/onprem/scripts/backup-in-container.sh"]
+    environment: { PGHOST: postgres, PGUSER: owner, PGDATABASE: shiftly, KEEP_DAYS: "${BACKUP_KEEP_DAYS:-14}" }
+    secrets: [postgres_password, backup_passphrase]
+    volumes:
+      - files:/data/files:ro
+      - vault-data:/data/vault:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on: { postgres: { condition: service_healthy } }
+    networks: [internal]
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: owner, POSTGRES_DB: shiftly, POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password }
+    secrets: [postgres_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "owner", "-d", "shiftly"], interval: 5s, retries: 20 }
+    networks: [internal]
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$(cat /run/secrets/redis_password)\" --appendonly yes"]
+    secrets: [redis_password]
+    volumes: [redis-data:/data]
+    networks: [internal]
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes: [clamav-db:/var/lib/clamav]
+    networks: [internal, updates]   # "updates": virus definitions download
+
+  vault:
+    image: hashicorp/vault:1.20
+    restart: unless-stopped
+    command: ["server"]
+    environment: { VAULT_ADDR: "http://127.0.0.1:8200" }
+    cap_add: [IPC_LOCK]
+    volumes:
+      - ./config/vault.hcl:/vault/config/vault.hcl:ro
+      - vault-data:/vault/file
+    networks: [internal]
+
+networks:
+  edge: {}
+  updates: {}
+  internal: { internal: true }   # no route to the internet from here
+
+volumes: { pgdata: {}, redis-data: {}, files: {}, vault-data: {}, clamav-db: {}, caddy-data: {}, caddy-config: {} }
+
+secrets:
+  postgres_password: { file: ./secrets/postgres_password }
+  app_user_password: { file: ./secrets/app_user_password }
+  database_url_app: { file: ./secrets/database_url_app }
+  redis_password: { file: ./secrets/redis_password }
+  redis_url: { file: ./secrets/redis_url }
+  jwt_private_key: { file: ./secrets/jwt_private_key.pem }
+  vault_secret_id: { file: ./secrets/vault_secret_id }
+  backup_passphrase: { file: ./secrets/backup_passphrase }

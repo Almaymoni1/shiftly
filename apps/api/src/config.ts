@@ -1,5 +1,6 @@
 // Environment is validated once at startup; a missing or weak setting stops the process
 // instead of running half-configured. In staging/production every value comes from Secret Manager.
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
 const schema = z.object({
@@ -50,8 +51,16 @@ const schema = z.object({
 
 export type AppConfig = z.infer<typeof schema>;
 
+/** Secrets that may be given as files (Docker secrets / on-prem secrets dir): NAME_FILE=/path. */
+const FILE_SECRETS = ['DATABASE_URL_APP', 'REDIS_URL', 'JWT_PRIVATE_KEY_PEM', 'VAULT_SECRET_ID', 'PLATFORM_DEK_WRAPPED'] as const;
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const r = schema.safeParse(env);
+  const merged: NodeJS.ProcessEnv = { ...env };
+  for (const k of FILE_SECRETS) {
+    const f = env[`${k}_FILE`];
+    if (!merged[k] && f) merged[k] = readFileSync(f, 'utf8').trim();
+  }
+  const r = schema.safeParse(merged);
   if (!r.success) {
     const lines = r.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid configuration:\n${lines}`);
