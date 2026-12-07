@@ -184,16 +184,16 @@ importers:
         version: 5.108.4(@types/react@19.2.18)(react@19.2.3)
       '@tanstack/react-virtual':
         specifier: ^3.11.0
-        version: 3.14.31(react-dom@19.3.1(react@19.2.3))(react@19.2.3)
+        version: 3.14.31(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       next:
         specifier: ^15.1.0
-        version: 15.5.29(@playwright/test@1.65.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.2.3))(react@19.2.3)
+        version: 15.5.29(@playwright/test@1.65.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react:
-        specifier: ^19.0.0
+        specifier: 19.2.3
         version: 19.2.3
       react-dom:
-        specifier: ^19.0.0
-        version: 19.3.1(react@19.2.3)
+        specifier: 19.2.3
+        version: 19.2.3(react@19.2.3)
     devDependencies:
       '@playwright/test':
         specifier: ^1.49.0
@@ -4943,6 +4943,11 @@ packages:
   react-devtools-core@6.1.5:
     resolution: {integrity: sha512-ePrwPfxAnB+7hgnEr8vpKxL9cmnp7F322t8oqcPshbIQQhDKgFDW4tjhF2wjVbdXF9O/nyuy3sQWd9JGpiLPvA==}
 
+  react-dom@19.2.3:
+    resolution: {integrity: sha512-yELu4WmLPw5Mr/lmeEpox5rw3RETacE++JgHqQzd2dg+YbJuat3jH4ingc+WPZhxaoFzdv9y33G+F7Nl5O0GBg==}
+    peerDependencies:
+      react: ^19.2.3
+
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
     peerDependencies:
@@ -5889,7 +5894,7 @@ packages:
     engines: {node: '>=14.17.0'}
 
   xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
-    resolution: {tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    resolution: {integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
     version: 0.20.3
     engines: {node: '>=0.8'}
     hasBin: true
@@ -8340,11 +8345,11 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.18
 
-  '@tanstack/react-virtual@3.14.31(react-dom@19.3.1(react@19.2.3))(react@19.2.3)':
+  '@tanstack/react-virtual@3.14.31(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@tanstack/virtual-core': 3.19.16
       react: 19.2.3
-      react-dom: 19.3.1(react@19.2.3)
+      react-dom: 19.2.3(react@19.2.3)
 
   '@tanstack/virtual-core@3.19.16': {}
 
@@ -11005,14 +11010,14 @@ snapshots:
 
   neo-async@2.6.2: {}
 
-  next@15.5.29(@playwright/test@1.65.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.2.3))(react@19.2.3):
+  next@15.5.29(@playwright/test@1.65.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3):
     dependencies:
       '@next/env': 15.5.29
       '@swc/helpers': 0.5.15
       caniuse-lite: 1.0.30001829
       postcss: 8.5.34
       react: 19.2.3
-      react-dom: 19.3.1(react@19.2.3)
+      react-dom: 19.2.3(react@19.2.3)
       styled-jsx: 5.1.6(react@19.2.3)
     optionalDependencies:
       '@next/swc-darwin-arm64': 15.5.29
@@ -11390,6 +11395,11 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  react-dom@19.2.3(react@19.2.3):
+    dependencies:
+      react: 19.2.3
+      scheduler: 0.27.0
 
   react-dom@19.3.1(react@19.2.3):
     dependencies:
