@@ -11,3 +11,8 @@ overrides:
 blockExoticSubdeps: true          # transitive deps may not come from git/tarball URLs
 minimumReleaseAge: 10080          # ignore versions published < 7 days ago
 trustPolicy: no-downgrade         # fail if a package's provenance/trust level drops
+# Reviewed exceptions to trustPolicy (approved by owner 2026-12-07; see docs/decisions.md):
+# Expo's stable SDK releases are published manually by Expo maintainers (no provenance),
+# while canary builds come from CI with provenance — pnpm reads that as a "downgrade".
+trustPolicyExclude:
+  - expo-constants@57.0.25
