@@ -108,7 +108,7 @@ jobs:
           (cd apps/web && nohup pnpm exec next start -p 3100 > /tmp/web.log 2>&1 &)
           for u in http://localhost:4000/health http://localhost:3100/login; do
             for i in $(seq 1 60); do curl -fsS -o /dev/null "$u" && break; sleep 1; done
-            curl -fsS -o /dev/null "$u" || { echo "not up: $u"; tail -50 /tmp/api.log /tmp/web.log; exit 1; }
+            curl -fsS -o /dev/null "$u" || { echo "not up: $u"; tail -n 50 /tmp/api.log /tmp/web.log; exit 1; }
           done
       - name: Install Chromium
         run: pnpm --filter @shiftly/web exec playwright install --with-deps chromium
