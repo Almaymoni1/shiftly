@@ -85,6 +85,13 @@ powershell -ExecutionPolicy Bypass -File .\register-tasks.ps1            # مع 
 - **إيقاف وضع السكون** حتى لا يتوقف تسجيل الحضور.
 
 ## طريقة التجربة بلا نطاق ولا راوتر: Tailscale Funnel
+
+**أسهل طريقة: أمر واحد** داخل Ubuntu، يثبّت Docker وTailscale وFunnel والنظام بالترتيب، ويمكن تشغيله أكثر من مرة دون ضرر:
+```bash
+curl -fsSL https://raw.githubusercontent.com/Almaymoni1/shiftly/main/deploy/onprem/scripts/bootstrap-wsl.sh | bash
+```
+
+أو الخطوات يدويًا:
 استخدم هذه الطريقة إن لم يكن لديكم نطاق، ولا صلاحية على الراوتر، ولا عنوان إنترنت ثابت.
 
 **كيف تعمل:**
