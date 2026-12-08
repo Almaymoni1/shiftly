@@ -1,0 +1,14 @@
+# Tailscale Funnel mode — for a trial without a domain, router access or a fixed IP.
+# Tailscale (running on the host) serves HTTPS with its own certificate on
+#   https://<machine>.<tailnet>.ts.net        → web  (127.0.0.1:3000)
+#   https://<machine>.<tailnet>.ts.net:8443   → API  (127.0.0.1:4000)
+# TLS ends on this machine (Funnel relays encrypted TCP), so no third party sees the data.
+# Caddy is not used; web and API listen on the loopback interface only.
+# Enabled by install.sh with FUNNEL=1, which writes COMPOSE_FILE into .env.
+services:
+  caddy:
+    profiles: [disabled]
+  web:
+    ports: ["127.0.0.1:3000:3000"]
+  api:
+    ports: ["127.0.0.1:4000:4000"]

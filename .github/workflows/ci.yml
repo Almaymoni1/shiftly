@@ -204,6 +204,19 @@ jobs:
           docker compose exec -T postgres pg_restore -U owner -d restore_check < /tmp/r/db.dump
           n=$(docker compose exec -T postgres psql -U owner -d restore_check -tAc "SELECT count(*) FROM employees")
           echo "restored employees: $n"; test "$n" -ge 1
+      - name: Funnel mode (no domain/router) — Caddy off, web/API on loopback only
+        run: |
+          cd deploy/onprem
+          export COMPOSE_FILE=docker-compose.yml:docker-compose.funnel.yml
+          ! docker compose config --services | grep -qx caddy
+          docker compose config --format json | python3 -c '
+          import json,sys; c=json.load(sys.stdin)["services"]
+          for s in ("web","api"):
+              for p in c[s]["ports"]: assert p["host_ip"]=="127.0.0.1", (s,p)
+          print("funnel mode: web/api bound to 127.0.0.1 only")'
+          docker compose up -d web api
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4000/health && break; sleep 2; done
+          curl -fsS -o /dev/null -w 'web via loopback %{http_code}\n' http://127.0.0.1:3000/login
       - name: Logs
         if: always()
         run: cd deploy/onprem && docker compose logs --tail 60 api worker caddy vault || true

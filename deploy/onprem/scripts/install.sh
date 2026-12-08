@@ -15,6 +15,14 @@ command -v docker >/dev/null || { echo "Docker is not installed (see README)"; e
 docker compose version >/dev/null || { echo "docker compose v2 is required"; exit 1; }
 
 say "settings (.env)"
+if [ ! -f .env ] && [ "${FUNNEL:-}" = 1 ]; then
+  # Tailscale Funnel: one name from Tailscale, web on 443 and the API on 8443.
+  command -v tailscale >/dev/null || { echo "Tailscale is not installed (see README §Funnel)"; exit 1; }
+  ts=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
+  [ -n "$ts" ] || { echo "run: sudo tailscale up"; exit 1; }
+  APP_HOST=$ts; API_HOST=$ts:8443; ACME_EMAIL=unused@funnel.invalid
+  EXTRA_ENV="COMPOSE_FILE=docker-compose.yml:docker-compose.funnel.yml"
+fi
 if [ ! -f .env ]; then
   : "${APP_HOST:?set APP_HOST, e.g. app.example.sa}" "${API_HOST:?set API_HOST, e.g. api.example.sa}"
   case "$APP_HOST" in
@@ -27,6 +35,7 @@ API_HOST=$API_HOST
 ACME_EMAIL=${ACME_EMAIL:-}
 BACKUP_DIR=${BACKUP_DIR:-./backups}
 BACKUP_KEEP_DAYS=14
+${EXTRA_ENV:-}
 ENV
 fi
 set -a; . ./.env; set +a
@@ -92,6 +101,11 @@ docker compose run --rm migrate
 
 say "start Shiftly"
 docker compose up -d
+if grep -q '^COMPOSE_FILE=.*funnel' .env; then
+  say "publish through Tailscale Funnel (HTTPS)"
+  sudo tailscale funnel --bg --https=443 http://127.0.0.1:3000
+  sudo tailscale funnel --bg --https=8443 http://127.0.0.1:4000
+fi
 for _ in $(seq 1 90); do
   curl -fsS ${CURL_INSECURE:+-k} "https://${API_HOST}/health" >/dev/null 2>&1 && break; sleep 2
 done

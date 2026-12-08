@@ -84,6 +84,30 @@ powershell -ExecutionPolicy Bypass -File .\register-tasks.ps1            # مع 
 - **مهمة نسخ احتياطي** كل ليلة الساعة 2:30.
 - **إيقاف وضع السكون** حتى لا يتوقف تسجيل الحضور.
 
+## طريقة التجربة بلا نطاق ولا راوتر: Tailscale Funnel
+استخدم هذه الطريقة إن لم يكن لديكم نطاق، ولا صلاحية على الراوتر، ولا عنوان إنترنت ثابت.
+
+**كيف تعمل:**
+- يحصل الجهاز على عنوان HTTPS عام مثل `https://shiftly.xxxx.ts.net` يعمل من أي مكان، دون فتح أي منفذ.
+- خوادم Tailscale تمرّر البيانات مشفرة ولا تستطيع فكّ تشفيرها، والتشفير ينتهي على جهازكم نفسه.
+- الموقع يكون على `https://<الاسم>.ts.net`، والـ API على `https://<الاسم>.ts.net:8443`.
+
+**الخطوات (داخل Ubuntu):**
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up            # يظهر رابط: افتحه وسجّل دخولك (Google أو Microsoft)
+sudo tailscale set --hostname=shiftly
+sudo tailscale funnel 3000   # في أول مرة يظهر رابط لتفعيل Funnel: افتحه ووافق، ثم اضغط Ctrl+C
+cd ~/shiftly/deploy/onprem
+FUNNEL=1 BACKUP_DIR=/mnt/d/ShiftlyBackups bash scripts/install.sh
+```
+ثم في PowerShell كمسؤول (المسار والأمر في الخطوة ٥ أعلاه):
+```powershell
+.\register-tasks.ps1 -Funnel
+```
+
+**لاحقًا:** للانتقال إلى نطاق خاص بكم، احذف سطر `COMPOSE_FILE` من ملف `.env`، وعدّل `APP_HOST` و`API_HOST`، ثم أعد بناء الويب.
+
 ## التشغيل اليومي
 
 | الحالة | ماذا تفعل |
