@@ -6,6 +6,7 @@ packages:
 overrides:
   postcss@<8.5.18: ^8.5.18                 # via next — GHSA path traversal / file read
   decode-uri-component@<0.5.1: ^0.5.1      # via expo-router > query-string — ReDoS
+  unzipper@<0.12.4: ^0.12.4                # via exceljs — Zip Slip (GHSA-2756-j7rr-9464)
 
 # Supply-chain hardening (Semgrep pnpm rules)
 blockExoticSubdeps: true          # transitive deps may not come from git/tarball URLs
